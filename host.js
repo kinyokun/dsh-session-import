@@ -4,7 +4,7 @@ import { errorOf, parseUpload, previewOf, SESSION_FORMAT_VERSION } from './sessi
 
 export const name = 'session-import';
 export const inject = ['connection', 'sessionPersistence', 'workspaceRegistry'];
-export const version = '2.0.0';
+export const version = '3.0.0';
 
 function json(status, data) {
   return new Response(JSON.stringify(data), { status, headers: {

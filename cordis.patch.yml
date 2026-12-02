@@ -1,3 +1,3 @@
 - insert:
     - id: session-import
-      name: dsh-session-import
+      name: '@kinyokun/dsh-session-import'

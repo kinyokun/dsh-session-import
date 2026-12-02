@@ -18,18 +18,21 @@ const cwd = join(root, 'workspace');
 const profile = join(root, 'home/profiles/web');
 const env = { ...process.env, DSH_HOME: join(root, 'home') };
 for (const key of ['DEEPSEEK_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY']) delete env[key];
+const { name: packageName } = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'));
 const pluginPackage = process.env.DSH_PLUGIN_PACKAGE;
 await mkdir(cwd); await mkdir(join(profile, 'node_modules'), { recursive: true });
 await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'dsh-import-e2e', private: true,
-  dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...pluginPackage ? [] : ['dsh-session-import']] } } }));
+  dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...pluginPackage ? [] : [packageName]] } } }));
 if (pluginPackage) {
   const install = spawnSync(process.env.DSH_BIN ?? 'dsh', ['plugin', '--profile', 'web', 'add', pluginPackage], { cwd, env, encoding: 'utf8', timeout: 60000 });
   assert.equal(install.status, 0, install.stderr);
   const manifest = JSON.parse(await readFile(join(profile, 'package.json'), 'utf8'));
-  assert.ok(manifest.dsh.profile.bundles.includes('dsh-session-import'));
+  assert.ok(manifest.dsh.profile.bundles.includes(packageName));
   console.log('PASS official plugin add: package install and automatic bundle registration');
 } else {
-  await symlink(repo, join(profile, 'node_modules/dsh-session-import'), process.platform === 'win32' ? 'junction' : 'dir');
+  const target = join(profile, 'node_modules', packageName);
+  await mkdir(dirname(target), { recursive: true });
+  await symlink(repo, target, process.platform === 'win32' ? 'junction' : 'dir');
 }
 await writeFile(join(profile, 'cordis.patch.yml'), `- insert:\n    - id: import-test-model\n      name: ${JSON.stringify(join(repo, 'test/mock-provider.js'))}\n`);
 const socket = createServer(); socket.listen(0, '127.0.0.1'); await once(socket, 'listening');
@@ -135,11 +138,11 @@ try {
   }
   log.end();
   if (passed && pluginPackage) {
-    const removed = spawnSync(process.env.DSH_BIN ?? 'dsh', ['plugin', '--profile', 'web', 'remove', 'dsh-session-import'], { cwd, env, encoding: 'utf8', timeout: 60000 });
+    const removed = spawnSync(process.env.DSH_BIN ?? 'dsh', ['plugin', '--profile', 'web', 'remove', packageName], { cwd, env, encoding: 'utf8', timeout: 60000 });
     assert.equal(removed.status, 0, removed.stderr);
     const manifest = JSON.parse(await readFile(join(profile, 'package.json'), 'utf8'));
-    assert.ok(!manifest.dsh.profile.bundles.includes('dsh-session-import'));
-    assert.ok(!manifest.dependencies?.['dsh-session-import']);
+    assert.ok(!manifest.dsh.profile.bundles.includes(packageName));
+    assert.ok(!manifest.dependencies?.[packageName]);
     console.log('PASS official plugin remove: dependency and bundle registration removed');
   }
   if (passed && process.env.KEEP_DSH_TEST_DATA !== '1') await rm(root, { recursive: true, force: true });

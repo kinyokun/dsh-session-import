@@ -33,7 +33,7 @@ jobs:
         if: matrix.node == 24
         run: |
           npm pack --pack-destination "$RUNNER_TEMP"
-          # 打包文件名随 package.json 版本走，避免升版本后这里仍指向旧 tarball。
-          TARBALL="$RUNNER_TEMP/$(node -p "require('./package.json').name + '-' + require('./package.json').version + '.tgz'")"
+          # 打包文件名随 package.json 名称与版本走（scoped 包名为 scope-pkg-version.tgz）。
+          TARBALL="$RUNNER_TEMP/$(node -p "require('./package.json').name.replace(/^@/, '').replace('/', '-') + '-' + require('./package.json').version + '.tgz'")"
           DSH_PLUGIN_PACKAGE="$TARBALL" npm run test:web
       - run: npm pack --dry-run

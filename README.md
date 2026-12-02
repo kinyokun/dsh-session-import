@@ -1,4 +1,4 @@
-# dsh-session-import
+# @kinyokun/dsh-session-import
 
 将 DSH 官方 `/export` 导出的 ZIP 或裸 JSONL 导入为新的、可继续对话的会话。支持整棵子会话树、图片与文件附件；在新会话页面点击「导入对话」完成文件选择、预览和导入。
 
@@ -10,19 +10,36 @@
 - Node.js：`^22.19.0 || >=24.0.0`。
 - 支持 DSH 默认 JSONL 后端的 `none`、`zstd` 两种存储编码。
 - 日志格式：官方目录可迁移的 v0、v1、v2，以及当前 v3。官方拒绝迁移的历史形态、损坏日志和未知的新格式会在导入前报错，不通过改写版本号绕过校验。
-- 2.x 不再支持 DSH 0.1.0 的旧存储接口；需要旧 DSH 时保留原来的 1.x 插件。
+- 2.x / 3.x 不再支持 DSH 0.1.0 的旧存储接口；需要旧 DSH 时保留原来的 1.x 插件。
 
 DSH 的接口仍在快速变化。升级后访问 `/api/session-import/status` 检查兼容状态，并运行导入回归检查；不要仅凭插件能加载就认定导入已兼容。
 
 ## 安装
 
-> **不要安装 npm 上的同名包 `dsh-session-import@0.1.1`。** npm 上这个包只有 0.1.1（0.1.x 时代的旧实现，作者与仓库都不是本项目），它依赖 `@deepseek-ai/dsh-*@0.1.0-rc.8`。在 DSH 0.2.x 上安装会把旧版核心包写进 profile 顶层 `node_modules`，覆盖官方的 `sessions` / `llm` / `tools` / `commands` / `sessionTitle`，启动时这些插件被判为不兼容并禁用，DSH 因此无法启动（`startup failed: 2 required plugins did not activate`）。本仓库的 2.x 只通过 GitHub 安装。
+> **不要安装不带 scope 的 `dsh-session-import`（npm 0.1.1）。** npm 上不带 `@kinyokun/` 前缀的 `dsh-session-import@0.1.1` 是他人在 DSH 0.1.x 时代发布的另一个插件，它错误地将 `@deepseek-ai/dsh-*@0.1.0-rc.8` 写进了 `dependencies`。在 DSH 0.2.x 上安装会把旧版核心包提升到 profile 顶层 `node_modules`，覆盖官方的 `sessions` / `llm` / `tools` / `commands` / `sessionTitle`，导致 DSH 无法启动（`startup failed: 2 required plugins did not activate`）。
+>
+> 自 `3.0.0` 起，本插件改名为 **`@kinyokun/dsh-session-import`** 发布到 npm，避免与上述旧包冲突。
+
+从 npm 安装（推荐，桌面端用 `--profile desktop`，Web 端用 `--profile web`）：
 
 ```bash
-dsh plugin --profile web add github:kinyokun/dsh-session-import
+# 桌面端（DSH Desktop）
+dsh plugin --profile desktop add @kinyokun/dsh-session-import
+
+# Web 端（dsh web）
+dsh plugin --profile web add @kinyokun/dsh-session-import
 ```
 
-安装后重启 `dsh web` 并刷新浏览器。DSH 的插件命令需要可用的 `pnpm`；依赖由安装命令处理。安装包会自动挂载插件，无须再手动增加 `insert` 条目。
+或从 GitHub 直接安装：
+
+```bash
+dsh plugin --profile desktop add github:kinyokun/dsh-session-import
+# Web 端把 desktop 换成 web
+```
+
+在插件管理界面安装时，填入完整包名 **`@kinyokun/dsh-session-import`**（或 `github:kinyokun/dsh-session-import`），不要只填 `dsh-session-import`。
+
+安装后重启 DSH 并刷新页面。DSH 的插件命令需要可用的 `pnpm`；依赖由安装命令处理。安装包会自动挂载插件，无须再手动增加 `insert` 条目。
 
 从本地源码安装：
 
@@ -32,14 +49,26 @@ cd dsh-session-import
 dsh plugin --profile web add "$PWD"
 ```
 
-### 从旧的手动安装迁移
+### 从 2.x（`dsh-session-import`）升级到 3.x（`@kinyokun/dsh-session-import`）
 
-1. 停止准备升级的 `dsh web`，备份对应 profile 的 `cordis.patch.yml` 和旧插件目录。
+3.0.0 修改了 npm 包名。如果此前通过 `github:kinyokun/dsh-session-import` 或本地路径安装过 2.x，请先卸载旧包名再装新包，避免 profile 里同时挂载两份 `id: session-import`：
+
+```bash
+# 桌面端把 web 换成 desktop
+dsh plugin --profile web remove dsh-session-import
+dsh plugin --profile web add @kinyokun/dsh-session-import
+```
+
+重启 DSH 并刷新页面。已导入会话不需要重新导入。
+
+### 从更早的 1.x 手动安装迁移
+
+1. 停止准备升级的 DSH，备份对应 profile 的 `cordis.patch.yml` 和旧插件目录。
 2. 从 profile patch 中移除以前手动添加的 `id: session-import` 的 **insert 条目**，保留其他插件及会话。不要同时保留自动 bundle 和旧 insert，两者会重复挂载。
 3. 将手动复制的 `node_modules/dsh-session-import/`（或者旧别名 `node_modules/session-import/`）移到 profile 外作为备份，再执行上面的安装命令。
 4. 重启 DSH 并刷新页面。已导入会话不需要重新导入。
 
-2.x 的宿主代码由多个模块组成，并依赖官方格式库；不要再只复制 `host.js`、`client.js` 和 `package.json`。
+2.x / 3.x 的宿主代码由多个模块组成，并依赖官方格式库；不要再只复制 `host.js`、`client.js` 和 `package.json`。
 
 ### 误装 npm 0.1.1 导致 DSH 无法启动
 
@@ -49,11 +78,11 @@ dsh plugin --profile web add "$PWD"
 2. 编辑 profile 的 `package.json`：从 `dependencies` **和** `dsh.profile.bundles` 中删除 `dsh-session-import`。
 3. 删除 profile 下的 `node_modules` 与 `pnpm-lock.yaml`；官方插件由 DSH 运行时提供，不需要重装。其他第三方插件在重启后按需重装。
 4. 若 `cordis.patch.yml` 里有 `id: session-import` 的手动 insert 条目，一并删除。
-5. 重启 DSH。确认能正常启动后，再按上面的 GitHub 命令安装 2.x；**不要**用 `dsh plugin allow-version` 放行 0.1.0-rc.8 旧包。
+5. 重启 DSH。确认能正常启动后，再安装 `@kinyokun/dsh-session-import`；**不要**用 `dsh plugin allow-version` 放行 0.1.0-rc.8 旧包。
 
 ### 升级、禁用与卸载
 
-GitHub 安装升级时重新执行安装命令，然后重启 DSH 并刷新页面。
+升级时重新执行 `add` 命令（npm 或 GitHub），然后重启 DSH 并刷新页面。
 
 临时禁用可在 profile 的 `cordis.patch.yml` 中添加：
 
@@ -65,7 +94,8 @@ GitHub 安装升级时重新执行安装命令，然后重启 DSH 并刷新页�
 通过官方命令安装的版本，应使用官方命令卸载，以同步移除依赖与 bundle 登记：
 
 ```bash
-dsh plugin --profile web remove dsh-session-import
+dsh plugin --profile desktop remove @kinyokun/dsh-session-import
+# Web 端把 desktop 换成 web
 ```
 
 然后移除本插件的临时禁用覆盖（如有），重启 DSH 并刷新页面。仅删除 `node_modules` 目录会留下无效的 bundle 引用。卸载插件保留会话、附件和恢复记录。

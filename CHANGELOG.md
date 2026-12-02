@@ -1,11 +1,13 @@
 # Changelog
 
-## 未发布
+## 3.0.0 — 2026-12-02
 
+- **Breaking（包名变更）**：npm 包名由 `dsh-session-import` 改为 `@kinyokun/dsh-session-import`（同步更新 `cordis.patch.yml`、`client.js` 模块注册 ID 与 `test/web.e2e.js`），避免与 npm 上不带 scope 的无关旧包 `dsh-session-import@0.1.1` 冲突。此前通过 GitHub 安装过 2.x 的用户升级前需先执行 `dsh plugin --profile <web|desktop> remove dsh-session-import`。
+- 补充 npm 公开包发布元信息（`publishConfig.access: public`、`repository`、`homepage`、`bugs`、`dsh-plugin` keyword），修复 CI `npm pack` 对 scoped tarball 文件名的拼装逻辑。
 - 适配并验证 DSH `0.2.2-rc.5`：本机安装该版本后 `npm run check` 与 `npm test` 31/31 通过，插件代码无需改动。
 - 修复 CI cohort 在 Linux 上的安装失败：官方包 `@deepseek-ai/dsh-experimental-cua-macos` 自 0.2.2-rc.5 起只发布 darwin（它只是 `dsh-cua-bundle` 的 optionalDependency），cohort 为钉住 peer 图而显式安装每个官方包时被 npm 以 `EBADPLATFORM` 拒绝。现在按 manifest 的 `os`/`cpu` 过滤，并新增 4 项选择逻辑单测。
 - CI cohort 与开发依赖升到 `0.2.2-rc.5`、Node 24（该版本 engines 要求 Node >= 24.9）；peer 范围保持 `~0.2.2-rc.1`，rc.1–rc.5 的宿主都能满足。
-- 安装文档补充 npm 同名旧包 `dsh-session-import@0.1.1` 的启动故障根因与 profile 恢复步骤（issue #7）。
+- 安装文档补充桌面端 `--profile desktop` 命令、npm 同名旧包 `dsh-session-import@0.1.1` 的启动故障根因与 profile 恢复步骤（issue #7、#10）。
 
 ## 2.2.0 — 2026-11-10
 
