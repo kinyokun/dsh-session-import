@@ -1,0 +1,46 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+      - name: Verify tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          pkg_version=$(node -p "require('./package.json').version")
+          if [ "${{ github.ref_name }}" != "v${pkg_version}" ]; then
+            echo "Tag ${{ github.ref_name }} does not match package.json version v${pkg_version}" >&2
+            exit 1
+          fi
+      - name: Install DSH test cohort
+        run: |
+          DSH_VERSION=$(node -p "require('./package.json').devDependencies['@deepseek-ai/dsh']")
+          export DSH_VERSION
+          node test/install-cohort.js
+      - name: Check, verify version, and test
+        run: |
+          npm run check
+          pkg_version=$(node -p "require('./package.json').version")
+          host_version=$(node --input-type=module -e "import { version } from './host.js'; console.log(version)")
+          if [ "${host_version}" != "${pkg_version}" ]; then
+            echo "host.js version (${host_version}) does not match package.json version (${pkg_version})" >&2
+            exit 1
+          fi
+          npm test
+      - name: Publish via npm Trusted Publishing (OIDC)
+        run: npm publish --provenance --access public
