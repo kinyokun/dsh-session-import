@@ -52,3 +52,24 @@ test('cohort drops darwin-only packages on linux', async () => {
 test('cohort rejects an invalid version before touching the registry', async () => {
   await assert.rejects(collectCohort('latest', { fetchJson }), /DSH_VERSION/);
 });
+
+test('cohort exposes the matching @deepseek-ai/cordis range declared by @deepseek-ai/dsh', async () => {
+  const withCordis = {
+    ...manifests,
+    '@deepseek-ai/dsh': { ...manifests['@deepseek-ai/dsh'], dependencies: { ...manifests['@deepseek-ai/dsh'].dependencies, '@deepseek-ai/cordis': '~4.2.0-alpha.2' } },
+  };
+  const cohort = await collectCohort('1.0.0', { fetchJson: async name => withCordis[name], platform: 'darwin', arch: 'arm64' });
+  assert.equal(cohort.cordisRange, '~4.2.0-alpha.2');
+});
+
+test('package.json compatibility gate accepts DSH 0.2.2-rc.x and 0.2.3-alpha.x while blocking 0.1.x and 0.3.x', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { evaluatePluginCompatibility } = await import('@deepseek-ai/dsh-app-boot');
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const version of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3']) {
+    assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, `expected ${version} to be accepted`);
+  }
+  for (const version of ['0.1.5', '0.2.1', '0.3.0-alpha.1', '0.3.0']) {
+    assert.notEqual(evaluatePluginCompatibility(manifest, {}, version), undefined, `expected ${version} to be rejected`);
+  }
+});

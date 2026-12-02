@@ -31,7 +31,8 @@ export async function collectCohort(version, {
   }
   const selected = [...packages].filter(name => manifestMatchesPlatform(collected.get(name), platform, arch));
   const skipped = [...packages].filter(name => !manifestMatchesPlatform(collected.get(name), platform, arch));
-  return { selected, skipped };
+  const cordisRange = collected.get('@deepseek-ai/dsh')?.dependencies?.['@deepseek-ai/cordis'] ?? null;
+  return { selected, skipped, cordisRange };
 }
 
 async function defaultFetchJson(name, version) {

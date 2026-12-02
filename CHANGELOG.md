@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.1 — 2026-12-02
+
+- 声明 `engines.dsh: ">=0.2.2-rc.1 <0.3.0-0"` 并将 `peerDependencies` 扩展为 `"~0.2.2-rc.1 || ^0.2.3-alpha.1"`：实测在 `@deepseek-ai/dsh@0.2.3-alpha.3` 上 31/31 单元测试全部通过，解除外部收录（如 dsh.so）及 0.2.3-alpha 宿主的官方兼容门禁拦截，同时继续拒绝 0.1.x、0.2.1 与 0.3.x。
+- `test/cohort.js` 与 `test/install-cohort.js` 自动同步安装目标 DSH 声明的 `@deepseek-ai/cordis` 版本范围，避免 0.2.3+ 升级时 cohort 安装触发 cordis peer 冲突；补充 2 项兼容门禁与 cohort 单测。
+
 ## 3.0.0 — 2026-12-02
 
 - **Breaking（包名变更）**：npm 包名由 `dsh-session-import` 改为 `@kinyokun/dsh-session-import`（同步更新 `cordis.patch.yml`、`client.js` 模块注册 ID 与 `test/web.e2e.js`），避免与 npm 上不带 scope 的无关旧包 `dsh-session-import@0.1.1` 冲突。此前通过 GitHub 安装过 2.x 的用户升级前需先执行 `dsh plugin --profile <web|desktop> remove dsh-session-import`。
