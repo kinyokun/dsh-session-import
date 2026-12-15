@@ -4,6 +4,9 @@ import { mkdtemp, mkdir, readFile, realpath, rm, readdir } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Context } from '@deepseek-ai/cordis';
+import { checkSessionLog } from '@deepseek-ai/dsh-session';
+import { Session } from '@deepseek-ai/dsh-session-store';
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data';
 import * as JsonlPersistenceModule from '@deepseek-ai/dsh-session-persistence-jsonl';
 import AttachmentStore from '@deepseek-ai/dsh-attachment-local';
 
@@ -13,7 +16,6 @@ const JsonlPersistence = {
   apply: JsonlPersistenceModule.apply,
   Config: JsonlPersistenceModule.Config,
 };
-import { Session } from '@deepseek-ai/dsh-session';
 import { SessionImporter } from '../importer.js';
 import { parseUpload, prepareSessions, previewOf, sha256, SESSION_FORMAT_VERSION } from '../session-format.js';
 import { RecoveryStore } from '../storage-adapter.js';
@@ -38,7 +40,9 @@ for (const version of [0, 1, 2, 3]) test(`official migration accepts v${version}
   const parsed = parseUpload(fixture(version));
   assert.equal(parsed.logs[0].header.version, SESSION_FORMAT_VERSION);
   const log = prepareSessions(parsed, '/private/tmp', { restamp: false })[0];
-  const restored = Session.fromRestore(log.header.id, log.events, log.header, log.inheritedEventCount, 'detached');
+  const checked = checkSessionLog(log.header.id, log.header, structuredClone(log.events), log.inheritedEventCount, 'detached');
+  const data = new ArraySessionData(checked, { getState() {}, getStates() { return { states: {} }; } });
+  const restored = Session.fromData(data, { mode: 'restore' });
   assert.deepEqual(restored.deriveMessages().map(message => message.role), ['system', 'user', 'assistant']);
   assert.match(JSON.stringify(restored.deriveMessages()), /hello from the assistant/);
 });
@@ -80,6 +84,15 @@ test('refuses ambiguous roots, duplicate IDs, cyclic and orphan child sessions',
   assert.throws(() => parseUpload(zip([['session.jsonl', fixture()], ['subagents/a/session.jsonl', fixture()]])), /重复会话/);
   assert.throws(() => parseUpload(zip([['session.jsonl', fixture()], ['subagents/a/session.jsonl', fixture(0, { id: 'a', parentSession: 'missing' })]])), /父会话/);
   assert.throws(() => parseUpload(zip([['session.jsonl', fixture()], ['subagents/a/session.jsonl', fixture(0, { id: 'a', parentSession: 'a' })]])), /循环/);
+});
+
+test('ZIP accepts a local-only UTF-8 flag from official DSH 0.3 exports and rejects local encryption flags', () => {
+  const archive = zip([['session.jsonl', fixture(3)]]);
+  archive.writeUInt16LE(archive.readUInt16LE(6) | 0x0800, 6);
+  assert.equal(parseUpload(archive, 'native.zip').logs.length, 1);
+  const encrypted = Buffer.from(archive);
+  encrypted.writeUInt16LE(encrypted.readUInt16LE(6) | 1, 6);
+  assert.throws(() => parseUpload(encrypted, 'encrypted.zip'), /加密/);
 });
 
 test('ZIP rejects traversal, duplicate entries, CRC corruption and expansion claims', () => {

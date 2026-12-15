@@ -62,14 +62,14 @@ test('cohort exposes the matching @deepseek-ai/cordis range declared by @deepsee
   assert.equal(cohort.cordisRange, '~4.2.0-alpha.2');
 });
 
-test('package.json compatibility gate accepts DSH 0.2.2-rc.x and 0.2.3-alpha.x while blocking 0.1.x and 0.3.x', async () => {
+test('package.json compatibility gate accepts DSH 0.2.2-rc.x, 0.2.3-alpha.x and 0.3.x while blocking 0.1.x, 0.2.1 and 0.4.x', async () => {
   const { readFile } = await import('node:fs/promises');
   const { evaluatePluginCompatibility } = await import('@deepseek-ai/dsh-app-boot');
   const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-  for (const version of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3']) {
+  for (const version of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3', '0.3.0-rc.2', '0.3.0']) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, `expected ${version} to be accepted`);
   }
-  for (const version of ['0.1.5', '0.2.1', '0.3.0-alpha.1', '0.3.0']) {
+  for (const version of ['0.1.5', '0.2.1', '0.3.0-alpha.1', '0.3.0-rc.1', '0.4.0-alpha.1', '0.4.0']) {
     assert.notEqual(evaluatePluginCompatibility(manifest, {}, version), undefined, `expected ${version} to be rejected`);
   }
 });

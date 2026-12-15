@@ -1,10 +1,30 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute, parse as parsePath } from 'node:path';
-import { createSessionFormatCatalogWithChildren, sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog';
-import { SESSION_FORMAT_VERSION, Session } from '@deepseek-ai/dsh-session';
+import { createSessionFormatCatalogWithChildren } from '@deepseek-ai/dsh-session-format-catalog';
+import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-format-catalog/message-projections';
+import * as dshSession from '@deepseek-ai/dsh-session';
 import { MAX_UPLOAD_BYTES, readZipArchive } from './archive.js';
 
+const { SESSION_FORMAT_VERSION } = dshSession;
 export { SESSION_FORMAT_VERSION };
+
+// DSH 0.3 moved the concrete Session implementation into dsh-session-store;
+// DSH 0.2 only exposes Session.fromRestore from dsh-session.
+let validateWithSessionStore;
+try {
+  const store = await import('@deepseek-ai/dsh-session-store');
+  if (typeof store.validateSessionLog === 'function') validateWithSessionStore = store.validateSessionLog;
+} catch (error) {
+  const missingStore = error?.code === 'ERR_MODULE_NOT_FOUND'
+    && String(error.message).includes('@deepseek-ai/dsh-session-store');
+  if (!missingStore) throw error;
+}
+const restoreWithSession = typeof dshSession.Session?.fromRestore === 'function'
+  ? dshSession.Session.fromRestore
+  : undefined;
+if (restoreWithSession === undefined && validateWithSessionStore === undefined) {
+  throw new Error('当前 DSH 运行时没有可用的会话日志校验接口');
+}
 const MAX_SESSIONS = 256;
 const MAX_EVENTS = 1_000_000;
 const IMAGE_EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
@@ -252,5 +272,9 @@ export function prepareSessions(parsed, cwd, { restamp = true, title = '' } = {}
 
 /** Invoke the current runtime's restoration checks after identity/attachment substitutions. */
 export function validatePrepared(log) {
-  Session.fromRestore(log.header.id, structuredClone(log.events), log.header, log.inheritedEventCount, 'detached');
+  if (restoreWithSession !== undefined) {
+    restoreWithSession(log.header.id, structuredClone(log.events), log.header, log.inheritedEventCount, 'detached', currentSessionMessageProjections);
+    return;
+  }
+  validateWithSessionStore(log.header, structuredClone(log.events), log.inheritedEventCount, 'detached', currentSessionMessageProjections);
 }

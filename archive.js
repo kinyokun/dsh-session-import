@@ -43,9 +43,12 @@ export function readZipArchive(bytes) {
     if ((bytes.readUInt32LE(p + 38) >>> 16 & 0xf000) === 0xa000) throw new Error('ZIP 不允许符号链接');
     if ((flags & 1) !== 0 || ![0, 8].includes(method)) throw new Error('ZIP 已加密或使用不支持的压缩算法');
     const localLength = bytes.readUInt16LE(offset + 26);
+    const localFlags = bytes.readUInt16LE(offset + 6);
     const dataStart = offset + 30 + localLength + bytes.readUInt16LE(offset + 28);
+    // 官方 DSH 0.3 导出的 ZIP 只在本地头设置 UTF-8 标志位，目录头为 0；
+    // 不要求两处 flags 完全相等，但任一处声明加密都拒绝。方法名与长度仍需一致。
+    if ((localFlags & 1) !== 0) throw new Error('ZIP 已加密或使用不支持的压缩算法');
     if (dataStart + compressed > directory || bytes.readUInt16LE(offset + 8) !== method
-      || bytes.readUInt16LE(offset + 6) !== flags
       || !bytes.subarray(offset + 30, offset + 30 + localLength).equals(bytes.subarray(p + 46, p + 46 + nameLength))) {
       throw new Error('ZIP 本地头与目录不一致');
     }

@@ -4,7 +4,7 @@
 
 ## 支持范围
 
-当前维护版本为 3.x（`@kinyokun/dsh-session-import`，原 2.x 改名发布），面向 DSH 0.2.2。1.x 依赖旧 DSH 接口，且旧 HTTP 路由没有登录认证；请升级，不应在对外开放的服务中使用。
+当前维护版本为 3.x（`@kinyokun/dsh-session-import`，原 2.x 改名发布），面向 DSH 0.2.2 与 0.3.x。1.x 依赖旧 DSH 接口，且旧 HTTP 路由没有登录认证；请升级，不应在对外开放的服务中使用。
 
 ## 当前边界
 

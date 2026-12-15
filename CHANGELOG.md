@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0 — 2026-12-15
+
+- 适配 DSH `0.3.0-rc.2`：具体 `Session` 实现迁入 `@deepseek-ai/dsh-session-store` 后，导入/写后校验改用 `validateSessionLog` 与官方目录消息投影；保留 0.2.x 的 `Session.fromRestore` 分支。新增可选 peer `@deepseek-ai/dsh-session-store`，并扩展 peer 与 `engines.dsh` 到 0.3.x。
+- 开发依赖、测试 cohort 与 CI matrix 升到 `0.3.0-rc.2`（Node 24）；兼容门禁覆盖 0.2.2-rc.x、0.2.3-alpha.x、0.3.0-rc.2/0.3.0，并继续拒绝 0.1.x、0.2.1、0.3.0-rc.1 及更早预发布与 0.4.x。
+- 修复导入 DSH 0.3 官方 `/export` ZIP 被拒绝（`ZIP 本地头与目录不一致`）：官方导出只在本地头设置 UTF-8 标志位（bit 11），目录头为 0。现在不要求两处通用 flags 完全相等，但仍拒绝任一处声明加密、方法/名称/长度不一致的条目。
+- 验证：`npm run check` 通过，`npm test` 34/34 通过；隔离 profile 的真实浏览器 E2E 通过（官方 `plugin add`/安装登记、旧格式导入与续聊、原生 `/export` → 再导入含子会话/PNG/文件、撤销、官方 `plugin remove`）。
+
 ## 3.0.1 — 2026-12-02
 
 - 声明 `engines.dsh: ">=0.2.2-rc.1 <0.3.0-0"` 并将 `peerDependencies` 扩展为 `"~0.2.2-rc.1 || ^0.2.3-alpha.1"`：实测在 `@deepseek-ai/dsh@0.2.3-alpha.3` 上 31/31 单元测试全部通过，解除外部收录（如 dsh.so）及 0.2.3-alpha 宿主的官方兼容门禁拦截，同时继续拒绝 0.1.x、0.2.1 与 0.3.x。
