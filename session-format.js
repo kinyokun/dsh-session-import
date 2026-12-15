@@ -9,19 +9,23 @@ const { SESSION_FORMAT_VERSION } = dshSession;
 export { SESSION_FORMAT_VERSION };
 
 // DSH 0.3 moved the concrete Session implementation into dsh-session-store;
-// DSH 0.2 only exposes Session.fromRestore from dsh-session.
-let validateWithSessionStore;
-try {
-  const store = await import('@deepseek-ai/dsh-session-store');
-  if (typeof store.validateSessionLog === 'function') validateWithSessionStore = store.validateSessionLog;
-} catch (error) {
-  const missingStore = error?.code === 'ERR_MODULE_NOT_FOUND'
-    && String(error.message).includes('@deepseek-ai/dsh-session-store');
-  if (!missingStore) throw error;
-}
+// DSH 0.2 only exposes Session.fromRestore from dsh-session. On 0.2 hosts do not
+// even import the 0.3 package: a development link could otherwise mix package
+// graphs and fail during plugin activation with a missing export.
 const restoreWithSession = typeof dshSession.Session?.fromRestore === 'function'
   ? dshSession.Session.fromRestore
   : undefined;
+let validateWithSessionStore;
+if (restoreWithSession === undefined) {
+  try {
+    const store = await import('@deepseek-ai/dsh-session-store');
+    if (typeof store.validateSessionLog === 'function') validateWithSessionStore = store.validateSessionLog;
+  } catch (error) {
+    const missingStore = error?.code === 'ERR_MODULE_NOT_FOUND'
+      && String(error.message).includes('@deepseek-ai/dsh-session-store');
+    if (!missingStore) throw error;
+  }
+}
 if (restoreWithSession === undefined && validateWithSessionStore === undefined) {
   throw new Error('当前 DSH 运行时没有可用的会话日志校验接口');
 }
