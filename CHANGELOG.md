@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-17
+
+- 验证 DSH `0.3.0-rc.3`：开发依赖与 CI 测试 cohort 升到 `0.3.0-rc.3`；`npm run check`、`npm test` 34/34 与 `npm run test:web` 均通过。插件代码无需改动，peer / engines 范围已覆盖该版本。
+
 ## 3.1.0 — 2026-12-15
 
 - 适配 DSH `0.3.0-rc.2`：具体 `Session` 实现迁入 `@deepseek-ai/dsh-session-store` 后，导入/写后校验改用 `validateSessionLog` 与官方目录消息投影；保留 0.2.x 的 `Session.fromRestore` 分支。新增可选 peer `@deepseek-ai/dsh-session-store`，并扩展 peer 与 `engines.dsh` 到 0.3.x。
