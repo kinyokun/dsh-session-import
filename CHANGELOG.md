@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased — 2026-12-17
+## Unreleased — 2026-12-19
 
+- 验证 DSH `0.3.0-rc.4`：开发依赖与 CI 测试 cohort 升到 `0.3.0-rc.4`；`npm run check`、`npm test` 34/34 与 `npm run test:web` 均通过。插件代码无需改动，peer / engines 范围已覆盖该版本。
 - 验证 DSH `0.3.0-rc.3`：开发依赖与 CI 测试 cohort 升到 `0.3.0-rc.3`；`npm run check`、`npm test` 34/34 与 `npm run test:web` 均通过。插件代码无需改动，peer / engines 范围已覆盖该版本。
 
 ## 3.1.0 — 2026-12-15

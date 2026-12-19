@@ -1,5 +1,14 @@
 # 验证记录
 
+## 3.1.0 复验 — 2026-12-19
+
+环境：macOS、Node.js 26.10.0（仅测试运行；DSH 0.3 官方 engines 为 `^24.22.3 || >=26.13.1`，CI 使用 Node 24）、DSH `0.3.0-rc.4`。
+
+- `DSH_VERSION=0.3.0-rc.4 node test/install-cohort.js` 成功安装完整官方依赖图（378 个包，cordis `~4.2.1`）；macOS 上按平台跳过 `@deepseek-ai/dsh-cua-windows`。
+- `npm run check` 通过，`npm test` 34/34 通过。
+- `npm run test:web` 在隔离 profile 中通过：选择/预览/导入旧格式日志并续聊、状态与格式校验、真实导入与可恢复撤销、官方 `/export` ZIP 再导入（含子会话、PNG 与二进制文件）、无页面错误。
+- 插件代码无需改动；仅升级开发依赖与 CI cohort matrix（`package.json`、`.github/workflows/test.yml`）到 `0.3.0-rc.4`。
+
 ## 3.1.0 复验 — 2026-12-17
 
 环境：macOS、Node.js 26.10.0（仅测试运行；DSH 0.3 官方 engines 为 `^24.22.3 || >=26.13.1`，CI 使用 Node 24）、DSH `0.3.0-rc.3`。

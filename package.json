@@ -63,11 +63,11 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-attachment-local": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-llm": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-session-persistence-jsonl": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-session-store": "0.3.0-rc.3",
+    "@deepseek-ai/dsh": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-attachment-local": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-session-persistence-jsonl": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-session-store": "0.3.0-rc.4",
     "playwright": "^1.55.0"
   },
   "files": [
